@@ -51,17 +51,26 @@ Investiga quando um modelo treinado/adaptado com dados empiricos (amostras) cons
 
 ![alt text](imgs/causal_vs_statistical_learning.png)
 
-Modelos causais possuem mais informacao que modelos estatisticos pois eles permitem analisarmos o efeito de alteracoes em causas. O autor distingue 2 processos diferentes mas complementares:
-- Causal Reasoning/Inference: Já sabemos o modelo causal, ou seja, temos o grafo que mapeia as causas nas variaveis. Isso permite fazer operacoes de inferencia causal (Conceito: Prever efeitos de intervencoes em variaveis) através de intervencoes nas causas. 
+Modelos causais possuem mais informacao que modelos estatisticos pois eles permitem analisarmos o efeito de alteracoes em causas. 
+- *Causal Reasoning/Inference:* Já sabemos o modelo causal, ou seja, temos o grafo que mapeia as causas nas variaveis. Isso permite fazer operacoes de inferencia causal (Prever efeitos de intervencoes em variaveis) através de intervencoes nas causas. 
     - Reasoning é equivalente a probabilidade na inferencia classica uma vez que em ambos já temos os modelos e apenas queremos analisar os resultados gerados por esse modelo
-- Causal Learning/Discovery: Nao temos a estrutura real ainda e precisamos estimar essa estrutura usando dados. Esse segundo problema é bem mais dificil uma vez que varios grafos/modelos podem gerar a mesma distribuicao empirica, ou seja, os dados que usamos e mesmo conhecendo a distribuicao real Pxy nao é trivial dizer que X causa Y pois por exemplo nao sabemos a direcao e também pode existir uma cofounder variable nao observada nos dados.
+- *Causal Learning/Discovery:* Nao temos a estrutura real ainda e precisamos estimar essa estrutura usando dados. Esse segundo problema é bem mais dificil uma vez que varios grafos/modelos podem gerar a mesma distribuicao empirica, ou seja, os dados que usamos e mesmo conhecendo a distribuicao real Pxy nao é trivial dizer que X causa Y pois por exemplo nao sabemos a direcao e também pode existir uma cofounder variable nao observada nos dados.
     - Learning é equivalente a statistical learning em que tentamos aprender o modelo real através de dados empiricos gerados por ele.
+
+### **Dificuldade**
+
+O aprendizado causal soma a dificuldade estatística (amostra finita nunca contém toda a informação da distribuição) com a dificuldade causal (mesmo conhecendo $P_{X,Y}$ perfeitamente, isso não determina o modelo causal).
 
 ### **Princípio da causa comum de Reichenbach**
 
-- Antes de ver o principio é bom lembrar: Ser estatisticamente independente significa que a ocorrência de um evento ou o valor de uma variável não altera, influencia ou traz nenhuma informação sobre a probabilidade de outro evento ou variável acontecer
+- Lembrete: Ser estatisticamente independente significa que a ocorrência de um evento ou o valor de uma variável não altera, influencia ou traz nenhuma informação sobre a probabilidade de outro evento ou variável acontecer
 
-Esse principio diz que se duas variaveis aleatórias sao estatisticamente dependentes, existe uma causa que explica essa dependencia e essa causa pode ser uma das 2 variaveis ou ate mesmo uma terceira variavel. Entretanto, se conhecemos essa variavel causadora e condicionarmos nela, a relacao de dependencia some, ou seja, se fumar causa tosse, se condicionarmos agora em apenas pessoas que fumam, a tosse nao depende mais de fumar pois fumar é fixo e sem variacao. Além disso, dependencias estatisticas podem surgir de ruidos dos proprios dados e erros cometidos por pessoas.
+Esse principio diz que *se duas variaveis aleatórias X e Y sao estatisticamente dependentes, existe uma causa que explica essa dependencia e essa causa pode ser uma das 2 variaveis ou ate mesmo uma terceira variavel Z (confundidora)*. Entretanto, se conhecemos essa variavel causadora Z e condicionarmos nela, a relacao de dependencia some, ou seja, se dedos amarelos é correlacionado com tosse mas a causa real na verdade é fumar que causa ambos, se condicionarmos agora em apenas pessoas que fumam, a tosse e os dedos amarelos vao ser independentes. 
+
+Existem execoes dessa regra em que a dependencia estatistica vem de fatores externos como:
+- Ruidos dos proprios dados 
+- Vieses obtidos no processo de amostragem
+- Instancias dos dados tem dependencia temporal (nao é i.i.d, exemplos nao vem da mesma distribuicao ou nao sao independentes)
 
 ## **Exemplos**
 
@@ -84,10 +93,13 @@ Ambos os modelos podem gerar os mesmos dados observacionais mas as intervencoes 
 
 Imagine agora 2 modelos causais para um problema de atividade genetica:
 
-1. Gene A -causa-> Fenotipo
+1. Gene A --> Fenotipo
+
     - Se reduzirmos experimentalmente a atividade do gene A a zero, esperamos uma mudança no fenótipo, pois existe uma relação causal direta.
-2. Gene C -causa-> Gene B
-    L-causa-> Fenotipo
+2. Gene C --> Gene B
+
+    L--> Fenotipo
+
     - Nesse caso, a atividade do gene B está correlacionada ao fenótipo, mas não é sua causa. Consequentemente, intervir no gene B não altera necessariamente o fenótipo.
 
 Os dois casos podem apresentar distribuições observacionais idênticas, embora as intervenções tenham consequências diferentes.
@@ -99,28 +111,32 @@ Os dois casos podem apresentar distribuições observacionais idênticas, embora
 
 ## **Principio de Mecanismos Causais Independentes (ICM)** 
 
-Considere um exemplo com 2 variaveis: T -> temperatura e A -> altitude. Temos 2 possiveis hipoteses de causalidade:
+Considere um exemplo com 2 variaveis: T -> temperatura e A -> altitude de uma cidade. Temos 2 possiveis hipoteses de causalidade:
 
 1. A -> T, altitude causa temperatura e portanto a distribuicao conjunta P(a,t) pode ser decomposta em P(t|a) * P(a)
 2. T -> A, temperatura causa altitude e portanto a distribuicao conjunta P(a,t) pode ser decomposta em P(a|t) * P(t)
 
 È intuitivo perceber que se uma intervencao na causa for feita em ambos os modelos: No primeiro estamos mudando a altitude e devido a fatores fisicos a temperatura também vai mudar. No segundo estamos mudando a temperatura de uma cidade... isso ira fazer com que a cidade comece a voar ? ou entre debaixo da terra ? Claramente o primeiro modelo é mais representativo e isso esta ligado ao mecanismo fisico de interacao entre altitude e temperatura.
 
-### **Premissas**
+### **Premissas para a inferência causal (causal reasoning e causal learning)**
 
 $$ 
-p(a,t)=\underbrace{p(t\mid a)}_{\text{mecanismo causal   }}\underbrace{p(a)}_{\text{    distribuição da causa}}
+p(a,t)=\underbrace{p(t\mid a)}_{\text{mecanismo causal     }}\underbrace{p(a)}_{\text{      mecanismo que gerou a causa }}
 $$
 
 Ambos os termos sao distribuicoes de probabilidade em que uma é condicional e outra nao, essas distribuicoes sao responsaveis pela geracao dos dados das variaveis e sao chamadas de mecanismos. O primeiro termo é o mecanismo/regra de geracao do efeito (distribuição do efeito T condicionada à causa A. Sob a hipótese causal A -> T) entre causa X e outras variaveis Y que essa causa afeta. O segundo termo é o mecanismo/regra que gerou a causa, ou seja, como essa causa é gerada ou varia. Dito isso, temos algumas premissas:
 
-- *Autonomia/Invariancia entre mecanismos:* O mecanismo do efeito e o mecanismo que gerou a causa sao autonomos, ou seja, podemos modificar um mecanismo sem necessariamente modificar o funcionamento dos demais. Portanto, podemos mudar a regra de geracao da causa (mudar a cidade e consequentemente as altitudes) sem isso afetar em nada o mecanismo do efeito (mesmas regras fisicas de temperatura).
+- *Autonomia/Invariancia entre mecanismos:* O mecanismo do efeito (p(E|C)) e o mecanismo que gerou a causa (P(C)) sao autonomos, ou seja, podemos modificar um mecanismo sem que o outro seja afetado. Portanto, podemos mudar a regra de geracao da causa (mudar a cidade e consequentemente as altitudes) sem isso afetar em nada o mecanismo do efeito (mesmas regras fisicas de temperatura).
+
+    - É o que permite intervencoes uma vez que podemos alterar um mecanismo da causa, por exemplo e observar o efeito dessa alteracao na distribuicao do efeito.
 
 - *Independência informacional entre causa e mecanismo:* O mecanismo que gera a causa não fornece informações sobre o mecanismo que produz o efeito (São independentes informacionalmente e não estatisticamente, ou seja, saber sobre P(C) não necessáriamente te diz algo sobre P(E|C)). Por exemplo, saber que 80% das cidades tem altitude maior que x nao te diz como essa altitude vai afetar a temperatura e nem se apenas ela vai afetar a temperatura.
 
-- *Erros independente:* No modelo causal estrutural a temperatura é gerada através de um mecanismo de interacao f, com parametros A e Nt, ou seja, f(A, Nt) em que A é a altitude e Nt sao outros fatores que afetam a temperatura. A é gerado através de fatores f(Na). Idealmente Na e Nt sao independentes pois caso contrário quebra a premissa de autonomia.
+    - Distribuicao da causa nao te da informacao de como a causa vai afetar o efeito, ou seja, do mecanismo.
 
-    - $N_A$ e $N_T$ são variáveis de ruído (noise), também chamadas de variáveis exógenas. Elas representam fatores que influenciam uma variável, mas que não estão explicitamente modelados como suas causas.
+- *Erros/Ruido independente:* No modelo causal estrutural a temperatura é gerada através de um mecanismo f, com parametros A e Nt, ou seja, f(A, Nt) em que A é a altitude e Nt sao outros fatores que afetam a temperatura e ruido. A é gerado através de fatores f(Na). Idealmente Na e Nt sao independentes pois caso contrário quebra a premissa de autonomia.
+
+    - Também chamado de suficiencia causal que equivale a assumir que não há confundidores não observados
 
 ## **Modelos Causais e processos fisicos**
 
@@ -177,21 +193,24 @@ E&:=f_E(C,N_E)
 \end{aligned}
 $$
 
-Em que C é a causa, E é o efeito, Nc e Ne sao as variaveis exogenas que influenciam essas variaveis (ruido) e f é o mecanismo/funcao que transforma a causa em efeito. No grafo causal vamos ter 2 vértices (C, E) e uma aresta direcionada de C para E. 
+Em que C é a causa, E é o efeito, Nc e Ne sao as variaveis exogenas independentes sob suficiencia causal que influenciam essas variaveis (ruido) e f é o mecanismo/funcao que transforma a causa em efeito. No grafo causal vamos ter 2 vértices (C, E) e uma aresta direcionada de C para E. 
 
-- O SCM descreve como as variáveis são geradas, e não apenas como estão estatisticamente relacionadas. Para gerar dados com esse modelo causal comecamos gerando C usando uma amostragem de Nc, depois condicionado em C e no ruido Ne geramos E para no fim termos uma distribuicao de probabilidade P(C,E). 
+- O SCM descreve como a distribuicao P(C,E) é gerada. Para gerar dados com esse modelo causal comecamos gerando C usando uma amostragem de Nc, depois condicionado em C e no ruido Ne gerando a distribuicao de E para no fim termos uma distribuicao de probabilidade P(C,E). 
 
 - Temos dois tipos de variáveis:
-    - Endógenas C: são determinadas pelas equações estruturais. Podemos observá-las total ou parcialmente.
-    - Exógenas $N_C,N_E$: representam fatores externos ao modelo, cujos valores individuais geralmente desconhecemos e chamamos de ruido
+    - *Endógenas C, E:* são as variáveis dentro do modelo, aquelas que você está tentando entender e explicar, e que são geradas pelas equações estruturais do SCM
+    - *Exógenas $N_C,N_E$:* são as variáveis fora do modelo, determinadas por fatores externos, tomadas como dadas (você não modela como elas surgem). Elas influenciam as variáveis endógenas, mas não são influenciadas por elas.
+    
+- Existem também variaveis chamadas confundidoras e elas podem ser:
+    - *Observaveis:* Variaveis endogenas do grafo que causam 2 ou mais outras variaveis
+    - *Latentes:* Variaveis exogenas que causam 2 ou mais outras variaveis
 
 - Repare que SCMs nao é o grafo isoladamente mas a soma do grafo + todas as relacoes/equacoes causais definidas, ou seja, 2 SCMs com equacao E:=... diferentes e mesmo grafo ainda sao diferentes.
 
 
-
 ## **Interventions (Intervenções)**
 
-Uma intervenção consiste em modificar externamente o mecanismo que gera uma variável, mantendo os demais mecanismos inalterados, no caso de uma intervenção ideal e localizada. Eis um exemplo de modelo causal em que definimos os mecanismos de como as variaveis sao geradas:
+Uma intervenção consiste em modificar algum mecanismo do SCMs, geralmente mantendo os demais mecanismos inalterados, no caso de uma intervenção localizada e observar os efeitos dessa alteracao na distribuicao dos dados gerados. Eis um exemplo de modelo causal em que definimos os mecanismos de como as variaveis sao geradas:
 
 $$
 C:=N_C
@@ -243,6 +262,22 @@ $
 
 A intervenção na causa modificou a distribuição do efeito. 
 
+#### **Sem confundidores latentes** 
+
+$$P_E^{do(C:=c)} = P_{E \mid C=c}$$
+
+Se nao existe confundidores o condicionamento em algum valor c na causa gera a mesma distribuicao que uma hard intervention na causa com esse mesmo valor c:
+
+- *Observação ($P_{E \mid C=2}$):* Filtramos os dados onde $C=2$. A equação de $E$ vira $E = 4(2) + N_E = 8 + N_E$. Como $N_E$ é independente de $N_C$ e portanto independente de $C$, saber que $C=2$ não traz nenhuma informação sobre $N_E$, ele continua $\mathcal{N}(0,1)$. Resultado: $E \mid C=2 \sim \mathcal{N}(8, 1)$.
+
+- *Intervenção ($P_E^{do(C:=2)}$):* Substituímos $C := N_C$ por $C := 2$. A equação de $E$ continua $E = 4(2) + N_E = 8 + N_E$, com $N_E \sim \mathcal{N}(0,1)$. Resultado: $E \mid do(C:=2) \sim \mathcal{N}(8, 1)$
+
+Se existisse um confundidor latente Z que causasse C e E:
+
+- Na observação ($P(E \mid C = c)$): A seta $Z \to C$ está intacta. Ao observar $C = c$, você acaba selecionando valores específicos de $Z$ que costumam gerar aquele $C$, ou seja, a distribuição de $Z$ é atualizada para $P(Z \mid C = c)$. Como $Z$ também afeta $E$, o resultado mistura o efeito real de $C$ em $E$ com o efeito do confundidor $Z$.
+
+- Na intervenção ($P_E^{do(C:=c)}$): Ao forçar $C := c$, você substitui a equação de $C$ e corta a seta $Z \to C$. Agora $C$ não depende mais de $Z$, então $Z$ mantém sua distribuição original $P(Z)$ e você isola apenas o efeito causal de $C$ em $E$.
+
 ### **Intervenção sobre o efeito**
 Agora fazemos:
 $
@@ -262,12 +297,14 @@ $C\mid do(E:=2)\sim\mathcal N(0,1)$
 Intervir na causa altera o efeito, mas intervir no efeito não altera a causa.
 
 ### **Intervenção versus observação**
-Uma das distinções mais importantes do capítulo é:
-$$
-P(C\mid E=2)\neq P(C\mid do(E:=2))
-$$
 
-Observar $E=2$ fornece informações sobre $C$, porque $E$ depende de $C$. Entretanto, forçar $E=2$ não modifica $C$, pois estamos substituindo o mecanismo responsável por gerar E com base nas causas C, ou seja, nao podemos mais dizer nada sobre C pois o mecanismo que gerou E foi nossa intervencao. Essa diferença explica por que condicionamento estatístico e intervenção causal não são equivalentes.
+$$P(C \mid E=2) \neq P_C^{do(E:=2)}$$
+
+Observar $E=2$ atualiza nosso conhecimento sobre $C$: como o mecanismo $C \to E$ está intacto, o valor de $E$ carrega informação sobre a causa $C$. Intervir com $do(E:=2)$ substitui o mecanismo de $E$ por um valor fixo, quebrando a dependência entre $E$ e $C$. Assim, a intervenção não afeta $C$, que permanece com sua distribuição original ($P_C^{do(E:=2)} = P(C)$).
+
+Se fumar ($C$) causa dentes amarelados ($E$), observar alguém com dentes brancos te dá uma pista de que a pessoa provavelmente não fuma; mas intervir clareando os dentes dela no dentista não muda o hábito de fumar dela.   
+
+
 
 ### **Hard e Soft Interventions**
 
@@ -278,7 +315,6 @@ Observar $E=2$ fornece informações sobre $C$, porque $E$ depende de $C$. Entre
 
 Um contrafactual consiste em determinar o que teria acontecido com uma unidade específica (instancia como paciente), sobre a qual já possuímos informações, caso uma intervenção diferente tivesse sido realizada.
 
-- O que teria acontecido com esta mesma unidade se tivéssemos tomado uma decisão diferente?
 
 ### **Exemplo**
 
@@ -329,7 +365,7 @@ Portanto, o modelo conclui que esse paciente teria se recuperado sem o tratament
 
 Um contrafactual também envolve uma intervenção, mas acrescenta uma etapa anterior que é usar as evidências observadas para inferir informações sobre a unidade. Logo:
 
-- *Intervenção:* modificamos o mecanismo causal e estudamos suas consequências na distribuicao dos efeitos, ou seja, o resultado aqui é a distribuição do efeito sob a intervenção. O resultado aqui é uma distribuicao pois aqui usamos distribuicoes do ruido e nao valores exatos de individuos.
+- *Intervenção:* modificamos o mecanismo causal e estudamos suas consequências na distribuicao dos efeitos, ou seja, o resultado aqui é a distribuição do efeito sob a intervenção. O resultado aqui é uma distribuicao pois usamos distribuicoes do ruido e nao valores exatos de individuos.
     - $\underbrace{P(Y\mid do(X=3))}_{\text{Intervenção}}$
 
 - *Contrafactual:* primeiro utilizamos observações para atualizar nosso conhecimento sobre um individuo depois modificamos hipoteticamente o mecanismo e calculamos o resultado alternativo.
@@ -345,13 +381,7 @@ Um contrafactual também envolve uma intervenção, mas acrescenta uma etapa ant
 
 ## **Representação canônica de SCMs**
 
-Um SCM: $E:=f_E(C,N_E)$
-
-Quando fixamos $N_E=n_E$, ou seja, fixamos um valor exato de ruido obtemos uma função determinística: $E=f_E(C,n_E)$
-
-Portanto, podemos interpretar o ruído como um funcao que mapeia para a equacao com aquele ruido: $E:=n_E(C)$
-
-Essa é a *representação canônica*, em que cada valor do ruído corresponde a uma função que determina o efeito para todos os possíveis valores da causa.
+Em um SCM $E := f_E(C, N_E)$, quando você fixa o ruído de um indivíduo específico ($N_E = n_E$), a equação vira uma função determinística de $C$ para $E$.   A sacada da representação canônica é parar de pensar em $N_E$ como um "número aleatório" que entra na fórmula, e passar a pensar que cada valor possível de $N_E$ já É uma função determinística. Ou seja, o ruído apenas sorteia qual função vai governar aquele indivíduo
 
 ### **Exemplo**
 

@@ -1,127 +1,56 @@
 # **Learning Cause-Effect Models**
 
-Como descobrir de X causa Y ou se Y causa X usando apenas dados observacionais ?
+Com apenas duas variáveis ($X$ e $Y$) e só dados observacionais, como descobrir quem causa quem?   
 
 ## **Identificabilidade da Estrutura**
 
-O problema da identificabilidade é sobre conseguirmos ou nao definir uma UNICA direcao causal usando os dados observacionais. 
+O problema da identificabilidade se conseguimos achar uma direcao causal usando apenas os dados observacionais
 
 ### **Por que precisamos de hipóteses adicionais?**
 
-Sem restrições, podemos representar uma mesma distribuição P(X,Y) usando:
-$$
-X\longrightarrow Y
-$$
+Para qualquer distribuição conjunta $P_{X,Y}$ de duas variáveis aleatórias reais, sempre existe uma função mensurável $f_Y$ e uma variável de ruído $N_Y$ (independente de $X$) tais que o SCM:
 
-ou:
-$$
-Y\longrightarrow X
-$$
+$$Y := f_Y(X, N_Y), \qquad N_Y \perp\!\!\!\perp X$$
 
-Isso acontece porque podemos construir funções estruturais e distribuições de ruído apropriadas para ambas as direções. Para conseguir distinguir as direções existem duas estratégias principais:
-
-- *Restringir a classe dos mecanismos de SCMs:* Em vez de permitir qualquer função, exigimos que o mecanismo causal pertença a uma classe específica de funcoes que nao permita que os ruidos das duas direcoes sejam independentes.
-- *Utilizar o princípio ICM:* Consideramos
-    $$
-    P(C,E)=P(C)P(E\mid C)
-    $$
-
-    O princípio ICM sugere que a distribuição da causa P(C) e o mecanismo $P(E\mid C)$ não devem conter informações específicas um sobre o outro, ou seja, sao independentes (mecanismos independentes)
-
-    Na direção inversa,
-
-    $$
-    P(C,E)=P(E)P(C\mid E),
-    $$
-
-    essa independência informacional pode deixar de existir, ou seja, nao precisa ser independente. Portanto, procuramos qual fatoração apresenta maior compatibilidade com a hipótese de independência entre causa e mecanismo, ou seja, qual é mais independente. Assim, procuramos uma assimetria entre as duas fatorações para identificar a direção causal.
-
-### **Linear Models with Non-Gaussian Additive Noise (LiNGAM)**
-
-O modelo assume:
-$$ Y=\alpha X+N_Y $$
-
-com:
-$$
-N_Y\perp\!\!\!\perp X
-$$
-
-A relação entre causa e efeito é linear, e o ruído é aditivo. O Teorema 4.2 estabelece que, para uma relação não degenerada, se o modelo puder ser representado também como:
-$$
-X=\beta Y+N_X
-$$
-
-com:
-$$
-N_X\perp\!\!\!\perp Y,
-$$
-
-então a causa e o ruído precisam ser gaussianos. Portanto, se pelo menos um deles não for gaussiano, a direção causal é identificável dentro dessa classe.
+gera exatamente a distribuição conjunta $P_{X,Y}$.   Como o teorema não impõe nenhuma restrição sobre quem é $X$ e quem é $Y$, você pode trocar os papéis das variáveis e construir também um SCM $X := f_X(Y, N_X)$ (com $N_X \perp\!\!\!\perp Y$) que gera exatamente a mesma $P_{X,Y}$. Para contornar esse problema existem duas abordagens principais.
 
 
-### **Nonlinear Additive Noise Models (ANMs)**
+### **Restringir a classe de funções (Assimetria do Ruído)**
 
-Os ANMs generalizam a ideia anterior, permitindo mecanismos não lineares:
-$$ Y=f(X)+N_Y $$
+Em vez de permitir qualquer função, exigimos que o mecanismo causal pertença a uma classe específica de funcoes que nao permita que os ruidos das duas direcoes sejam independentes. Assumimos que a natureza usa mecanismos "simples", especificamente, onde o ruído é aditivo ($E = f(C) + N_E$, com $N_E \perp\!\!\!\perp C$) e quando tentamos inverter esse modelo para a direção errada, o ruído quase nunca continua independente da entrada do mecanismo causal,ou seja, a causa que pode ser X ou Y dependendo da direcao. No caso gaussiano podemos inverter o eixo ali e o formato da distribuicao continuara igual.
 
-com:
-$$
-N_Y\perp\!\!\!\perp X
-$$
+#### **LiNGAM, Linear Não-Gaussiano** 
 
-Aqui, não exigimos que f seja linear.
+Assume $Y = \alpha X + N_Y$. Se $X$ e $N_Y$ (Ruidos) forem ambos Gaussianos, a distribuição conjunta é uma elipse simétrica perfeita e dá para inverter o modelo perfeitamente (não identificável). Mas no caso de 2 variaveis se pelo menos um deles não for Gaussiano, a direção é identificável. Imagine $X$ e $N_Y$ uniformes. A nuvem de pontos forma um paralelogramo inclinado. Olhando verticalmente (para cada $X$), a faixa de ruído $N_Y$ tem sempre a mesma altura (independente de $X$). Olhando horizontalmente (para cada $Y$), perto das pontas do paralelogramo a faixa de erro encolhe, ou seja, o resíduo passa a depender de $Y$.
 
-## **Metodos para identificar a estrutura**
+![alt text](imgs/ruidoXGaussiano.png)
 
-Métodos para estimar essa direção a partir de amostras finitas
+No caso de cima (Gaussiano) como P(X,Y) é simetrico, a distribuicao dos residuos vai ser igual para ambas as direcoes X->Y e Y->X, ou seja, ambos os casos os residuos sao independentes (valido). No caso de baixo, vamos ter uma assimetria de P(X,Y) e a direcao errada vai ter residuos dependentes e isso a premissa do modelo de ruído aditivo naquela direção.
 
-### **Additive Noise Models**
+- *Algoritmo:* Ajustamos uma regressão linear nas duas direções ($Y \sim X$ e $X \sim Y$) e testamos a independência entre o resíduo e a entrada com um teste não-linear (como o HSIC, já que mínimos quadrados zera a correlação linear nas duas direções). A direção em que o resíduo permanece independente da entrada é a direção causal.
 
-O procedimento funciona com uma regressão seguida de teste de independência
 
-Primeiro, ajustamos uma regressão:
-$$
-Y=\hat f(X)+R_Y
-$$
+#### **ANMs, Modelos de Ruído Aditivo Não-Lineares** 
 
-O resíduo é:
-$$
-R_Y=Y-\hat f(X)
-$$
+Assume $Y = f(X) + N_Y$ com $f$ não-linear. Aqui, mesmo com ruído Gaussiano, a direção é genericamente identificável. Se você pega uma curva (ex.: $Y = X^3$) e soma ruído vertical de variância constante, a distribuição fica "uniformemente espalhada" em torno da curva no eixo $Y$. Quando você inverte e tenta prever $X$ a partir de $Y$, a curva achata em certos trechos e estica em outros, fazendo a variância do erro depender do valor de $Y$, quebrando a independência do ruído e violando o modelo aditivo.
 
-Depois testamos:
-$$
-R_Y\perp\!\!\!\perp X
-$$
+- *Algoritmo:* É a mesma lógica do LiNGAM, trocando a regressão linear por uma regressão não-linear (como Gaussian Processes ou splines)
 
-Repetimos o processo na direção contrária:
-$$
-X=\hat g(Y)+R_X
-$$
+#### **Extensões**
 
-e verificamos:
-$$
-R_X\perp\!\!\!\perp Y
-$$
+A mesma ideia vale para variáveis discretas (ANMs discretos) e para modelos pós-não-lineares, onde ainda passa uma função não-linear por fora: $Y = g_Y(f_Y(X) + N_Y)$.
 
-Se apenas os resíduos da primeira regressão forem independentes da entrada, isso favorece:
-$$
-X\longrightarrow Y
-$$
+### **Formalizar o ICM (Assimetria da Informação)**
 
-A razão é que o ANM pressupõe ruído independente da causa, e essa propriedade normalmente não se mantém na direção inversa. O livro sugere testes mais gerais, como o HSIC, capazes de detectar dependências não lineares.
+Aqui usamos diretamente a ideia de que a distribuição da causa $P(C)$ e o mecanismo que gera $P(E \mid C)$ não carregam informação um sobre o outro (Segunda premissa), mas na direção inversa ($P(E)$ e $P(C \mid E)$), essa independência quebra.   
 
-### **Trace Method** 
+#### **IGCI (Information-Geometric Causal Inference)**
 
-O método utiliza a razão:
-$$
-r_{X\to Y}
-=
-\frac{\tau(A\Sigma_{XX}A^T)}
-{\tau(AA^T)\tau(\Sigma_{XX})}
-$$
+Aqui assumimos que o mecanismo é uma simples funcao nao linear f (portanto com curvas) em que o efeito Y é gerado por f(X). Agora olhamos para a derivada dessa funcao, onde a derivada é bem pequena, ou seja, a inclinacao é pequena e estamos em uma regiao mais plana. Significa que varios pontos da causa X estao naquela mesma regiao gerando efeitos proximos e portanto isso ira gerar um pico na distribuicao de probabilidade dos efeitos. A distribuicao com maior entropia (mais proximo de uma gaussiana com pico (entropia maxima)) é o efeito e a com menor entropia é efeito.
 
-Calculamos uma razão análoga para a direção inversa. A direção causal candidata é aquela cuja razão está mais próxima de 1. Esse valor indica maior compatibilidade com a hipótese de independência entre a matriz do mecanismo e a estrutura de covariância da causa.
+
+![alt text](imgs/IGCI.png)
+
 
 ### **Supervised Learning Methods**
 
@@ -143,6 +72,9 @@ $$
 
 Essas características podem incluir entropias, propriedades das distribuições e resíduos de regressões. A dificuldade é que precisamos de muitos exemplos com direções causais confiáveis, e o modelo treinado deve generalizar para novos mecanismos
 
+### **Complexidade de Kolmogorov**
+
+A direção causal verdadeira é aquela cuja descrição separada (causa + mecanismo) é mais curta e simples. Como medir o menor programa possível não é computável na prática, usamos aproximações (como os próprios ANMs, o IGCI e critérios de compressão) para aplicar essa lógica.
 
 # **Connections to Machine Learning I**
 
