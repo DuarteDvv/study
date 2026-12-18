@@ -88,13 +88,66 @@ Em aprendizado supervisionado temos N pares (x,y) sob hipotese i.i.d (independen
 
 Em aprendizado semi-supervisionado geralmente temos além dos pares (x,y) temos também instancias de (x) sem rotulos. Essas instancias sem rotulo permitem conhecer melhor a distribuição P(X). Nesse caso:
 
-- Se X causa Y (relação causal) então sabemos o mecanismo que gerou X é P(X) e o mecanismo que gerou Y é P(Y|X). Devido ao ICM eles são informacionalment independentes e portanto conhecer mais exemplos de causa não permite inferir nada sobre P(Y|X).
+- Se X causa Y (relação causal) então as features $X$ entram em um mecanismo físico e geram o rótulo $Y$. Pelo Princípio ICM (Independencia Causa-Mecanismo), a distribuição de entrada $P(X)$ é independente do mecanismo que gera $Y$. Como $P(X)$ não sabe nada sobre essa regra física, ela também não carrega nenhuma informação sobre $P(Y \mid X)$.
+
+- Se Y causa X (relação anticausal) então o rótulo $Y$ entra no mecanismo físico e gera as features $X$. Como $X$ é a saída do mecanismo, a distribuição $P(X)$ carrega as "digitais" de como cada classe $Y$ fabrica suas features (por exemplo, formando clusters separados ou vales de baixa densidade entre classes). Conhecer bem $P(X)$ ajuda a enxergar a estrutura do mecanismo que gerou $X$, e, pela regra de Bayes, isso ajuda diretamente a estimar $P(Y \mid X)$ pois temos mais informacao sobre $P(X \mid Y)$. Por isso, o SSL funciona muito bem em problemas anticausais (como visão computacional e NLP).
+
+    ![alt text](imgs/causal_vs_anticausal_ssl.png)
+
+
+## **Mudança de Distribuição (Covariate Shift e Target Shift)**
+
+Quando o ambiente muda entre o treino e o teste, a regra de ouro do ICM é: a distribuição da causa pode mudar, mas o mecanismo físico continua o mesmo. O impacto disso no seu modelo de ML (que prevê $P(Y \mid X)$) depende da direção causal. Assumindo que o mecanismo nao pode mudar temos 2 casos:
+
+- *Cenário Causal ($X \to Y$) -> Covariate Shift:* A distribuição das entradas $P(X)$ muda no teste. O mecanismo físico que transforma solo em colheita não mudou. Logo, a distribuição condicional $P(Y \mid X)$ continua exatamente a mesma. Um modelo bem ajustado para prever $P(Y \mid X)$ continua válido no novo ambiente, sem precisar ser refeito.
+
+- *Cenário Anticausal ($Y \to X$) -> Target Shift:* A proporção dos rótulos $P(Y)$ muda no teste. O mecanismo biológico que faz a doença causar sintomas não mudou, ou seja, $P(X \mid Y)$ continua igual. Como $P(Y \mid X)$ depende de $P(Y)$ pela regra de Bayes, a distribuição condicional $P(Y \mid X)$ muda. Um classificador treinado no ambiente antigo fica descalibrado (vai subestimar ou superestimar a chance da doença, conforme a nova prevalência) e precisa ser corrigido para a nova proporção $P(Y)$.
+
+Assumindo que pode mudar:
+
+- *Cenário Causal ($X \to Y$) -> Concept Drift / Definition Shift:* O mecanismo físico ou a regra que gera $Y$ a partir de $X$ muda no teste (ex.: o critério de aprovação da prova ficou mais rigoroso ou a relação entre solo e colheita mudou por uma praga). Como o mecanismo mudou, a distribuição condicional $P(Y \mid X)$ muda diretamente. O modelo antigo fica obsoleto e exige novos dados rotulados no novo ambiente para ser retreinado.
+
+- *Cenário Anticausal ($Y \to X$) -> Covariate Shift (Anticausal):* O mecanismo que gera as features $X$ a partir de $Y$ muda no teste (ex.: uma mutação do vírus passa a causar sintomas diferentes, ou um novo aparelho de raio-X gera imagens com outro contraste para a mesma doença). Nesse caso, $P(X \mid Y)$ muda e, por consequência, $P(Y \mid X)$ também muda, exigindo reajuste ou novos rótulos para aprender como cada classe se manifesta no novo domínio.
+
+
+# **Multivariate Causal Models**
+
+Mundo além de apenas 2 variaveis 
+
+## **SCM (Modelo Causal Estrutural)**
+
+Cada variável $X_j$ do sistema nasce de um mecanismo próprio, que pega apenas os valores dos seus pais no grafo ($\mathbf{PA}_j$) e um ruído independente $N_j$:
+
+$$X_j := f_j(\mathbf{PA}_j, N_j)$$
+
+- Todos os ruídos $N_1, \dots, N_d$ são independentes entre si, ou seja, não existe nenhuma variável oculta (não medida) causando duas variáveis do grafo ao mesmo tempo.
+
+- Existe uma seta apontando de cada pai em $\mathbf{PA}_j$ para $X_j$. Ele precisa ser acíclico (nenhuma variável pode ser causa de si mesma, direta ou indiretamente), ou seja, precisa ser um DAG.
+
+- A Distribuição gerada do grafo vem de rodar todos esses mecanismos na ordem causal (dos pais para os filhos), eles geram a distribuição conjunta $P(X_1, \dots, X_d)$
+
+### **Intervencao**
+
+A intervencao aqui assim como no caso de 2 variaveis é uma modificacao isolada e local, ou seja, arrancamos fora o mecanismo original de $X_k$ e o substitui por um valor fixo (ex.: $X_k := x$) ou por uma nova regra, mantendo todos os outros mecanismos do sistema intactos (apaga todas as setas que entram em $X_k$ (porque os pais antigos de $X_k$ não mandam mais nela), mas mantém intactas todas as setas que saem de $X_k$).
+
+Diferença entre Observar e Intervir com varias variaveis (Mesma logica):
+
+- *Condicionar ($P(Y \mid X = x)$):* você não mexe no mundo; apenas filtra os dados observados onde $X$ aconteceu de ser $x$. Se existe um confundidor $Z$ causando $X$ e $Y$, filtrar por $X = x$ também traz informação sobre $Z$.
+
+- *Intervir ($P(Y \mid do(X = x))$):* você força $X$ a ser $x$, cortando a ligação entre $Z$ e $X$. Agora qualquer mudança observada em $Y$ vem puramente do efeito causal de $X$
+
+### **Contrafactual**
+
+Continua a mesma logica do bivariado mas agora congelando/descobrindo todos os ruidos do grafo do individuo e seguindo a logica:
+
+1. *Abdução:* Você descobre as características ocultas daquele indivíduo (ruido)
+
+2. *Ação:* Você aplica a intervenção no SCM
+
+3. *Predição:* Você executa o SCM modificado do Passo 2 usando os ruídos atualizados do Passo 1. O resultado é a distribuição contrafactual da variável de interesse.
+
+
+
+
 
     
-
-- Se Y causa X (relação anticausal) então sabemos que o mecanismo que gerou X é P(X|Y) e o que gerou Y é P(Y). Pelo teorema de Bayes sabemos que P(Y|X) = P(X|Y)P(Y)/P(X), ou seja, aqui ter mais informação sobre a distribuição P(X) nos da informação.
-
-    
-
-
-![alt text](imgs/causal_vs_anticausal_ssl.png)
