@@ -146,6 +146,100 @@ Continua a mesma logica do bivariado mas agora congelando/descobrindo todos os r
 
 3. *Predição:* Você executa o SCM modificado do Passo 2 usando os ruídos atualizados do Passo 1. O resultado é a distribuição contrafactual da variável de interesse.
 
+### **D-Separacao, Markov e fidelidade**
+
+Dado uma DAG G verdadeira com suas arestas direcionadas e 2 nós X e Y presentes nesse grafo, existem 3 tipos principais de caminhos entre esse 2 nós que pode acontecer no grafo. Esses caminhos nao levam em consideracao a direcao da aresta entao pode-se super que o caminho é em um grafo igual nao direcionado. Um caminho entre 2 nós pode ser bloqueado ou aberto em que bloqueado significa que informacao/correlacao nao passa entre eles e aberto significa que correlacao passa e sao dependentes (Para X e Y serem independentes todos os caminhos entre eles tem que ser bloqueados). Os exemplos tem apenas 3 variaveis mas é facil perceber que um caminho de qualquer tamanho é um conjunto de varios trios de nós.
+
+- *Chain:* X -> Z -> Y, aqui X informacao pode fluir de X para Y (aberto) pois X afeta Z e Z afeta Y. Agr se condicionarmos a um valor fixo de Z, X e Y se tornam independentes uma vez que Z nao varia entao nenhuma informacao passa de X para Y (fechado).
+
+- *Fork:* X <- Z -> Y, aqui Z afeta ambos X e Y, se tornando um confundidor observado e portanto isso gera uma correlacao entre eles (aberto) causada por Z. Se condicionarmos em Z, agora Z nao varia mais e portanto a correlacao some (fechado).
+
+- *Collider:* X -> Z <- Y, aqui X e Y nao se afetam (fechado) pois apenas causam Z juntas e de forma independente. Porém, se Z (ou algum decendente) agora fica condicionado, para o valor de Z se manter igual com a alteracao de X, Y tem que mudar tbm para baixo ou cima dependendo do mecanismo f(X,Y) e isso gera uma correlacao (aberto).
+
+
+#### **D-Separacao**
+
+Dizemos que $X$ e $Y$ são d-separados por um conjunto de variáveis $S$ quando todos os caminhos entre $X$ e $Y$ no grafo ficam bloqueados ao condicionarmos em $S$. Basta existir um único caminho aberto para que eles não sejam d-separados. Vale lembrar que a d-separação é uma propriedade puramente de grafo e nao estatistica (olha apenas para as setas do DAG).
+
+#### **Propriedade de Markov (Grafo $\implies$ Dados)**
+
+Ela afirma que, se $X$ e $Y$ estão d-separados por $S$ no grafo, então eles são independentes dado $S$ na distribuição dos dados ($X \perp\!\!\!\perp Y \mid S$). Essa propriedade é sempre garantida em um SCM com ruídos independentes.
+
+#### **Fidelidade / Faithfulness (Dados $\implies$ Grafo)**
+
+Ela assume que, se $X$ e $Y$ são independentes dado $S$ nos dados, então eles obrigatoriamente estão d-separados por $S$ no grafo. Diferente de Markov, não é garantida, é uma premissa extra necessária para descartar casos raros onde dois caminhos abertos têm efeitos opostos que se cancelam perfeitamente ($+2 - 2 = 0$), criando uma independência "acidental" nos dados.
+
+#### **Classes de Equivalência de Markov**
+
+Como Chain ($X \to Z \to Y$), Chain invertida ($X \leftarrow Z \leftarrow Y$) e Fork ($X \leftarrow Z \to Y$) geram exatamente o mesmo padrão de independência ($X$ e $Y$ dependentes, mas independentes dado $Z$), testes estatísticos puros não conseguem diferenciá-los. Apenas o Collider sem ligação direta entre os pais ($X \to Z \leftarrow Y$) tem uma assinatura única. Logo, usando apenas dados observacionais e independências condicionais, só conseguimos descobrir o grafo até a sua classe de equivalência (grafos com as mesmas conexões e os mesmos colisores).
+
+### **Ajuste de Covariaveis e Backdoor**
+
+A ideia aqui é tentar calcular o efeito de uma intervencao sem precisar executar uma simulacao no mundo real e usar apenas dados observacionais. Isso é chamado de ajuste de covariaveis e a ideia é usar o grafo (e as regras de d-separação) para escolher um conjunto de variáveis $Z$ que elimine toda correlação espúria entre $X$ e $Y$, deixando passar apenas o efeito causal real.
+
+#### **Caminho Backdoor** 
+
+Entre $X$ e $Y$ existem dois tipos de caminhos:
+
+- *Caminhos causais (porta da frente):* começam com uma seta saindo de $X$ e seguem até $Y$ ($X \to \dots \to Y$). É esse fluxo/efeito que queremos medir.
+
+- *Caminhos backdoor (porta dos fundos):* começam com uma seta entrando em $X$ ($X \leftarrow \dots Y$). Eles não representam efeito de $X$ em $Y$, mas carregam correlação espúria (confundimento) vinda de causas comuns.
+
+Quando você faz uma intervenção real ($do(X = x)$), você apaga todas as setas que entram em $X$, fechando todas as portas dos fundos fisicamente. Sem poder intervir no mundo real, você precisa fechar essas portas dos fundos estatisticamente, condicionando em um conjunto de variáveis $Z$.
+
+#### **Criterios para validade** 
+
+Um conjunto de variáveis $Z$ é um conjunto de ajuste válido pelo Critério Backdoor se cumprir duas condições:
+
+- Nenhuma variável em $Z$ pode ser descendente de $X$ (ou seja, nada que seja causado por $X$, direta ou indiretamente). Se isso nao acontecer, vamos bloquear exatamente o caminho que nos interessa investigar.
+
+- $Z$ precisa bloquear (d-separar) todos os caminhos backdoor entre $X$ e $Y$. Se isso nao acontecer, correlacoes espurias vao afetar o efeito e ele nao sera isolado.
+
+
+O conjunto Z mais trivial é: se todos os pais diretos de $X$ ($\mathbf{PA}_X$) forem observados, eles sempre formam um conjunto de ajuste válido, porque nenhum pai é descendente de $X$, e condicionar neles bloqueia imediatamente toda seta que entra em $X$
+
+#### **Fórmula do Ajuste** 
+
+Se $Z$ satisfaz o Critério Backdoor, você consegue calcular a distribuição intervencional usando só probabilidades observacionais:
+
+$$P(Y \mid do(X = x)) = \sum_{z} P(Y \mid X = x, Z = z)\, P(Z = z)$$
+
+
+A ideia é que para cada combinacao de resultados z (valores observados) nas variaveis de Z. Dentro de cada combinacao, a porta dos fundos está trancada, então $P(Y \mid X = x, Z = z)$ mede o efeito causal limpo naquele grupo. Depois, você faz uma média ponderada desses efeitos usando o peso natural (probabilidade de z) de cada grupo na população inteira, $P(Z = z)$. É como se depois de isolar o efeito da intervercao estivessemos juntando os pedacinhos dele espalhados na condicional de Z. (Em um modelo linear, aplicar essa fórmula é simplesmente incluir $Z$ como variável de controle na regressão de $Y$ em função de $X$.) 
+
+#### **Controlar mais variáveis pode piorar tudo**
+
+No ML tradicional, é comum jogar todas as colunas disponíveis no modelo. Na inferência causal, isso pode destruir a estimativa.
+
+| Tipo de variável $Z$ | Desenho | Deve controlar? | Por quê? |
+| :--- | :---: | :---: | :--- |
+| **Confundidor (Fork)** | $X \leftarrow Z \to Y$ | **SIM** (obrigatório) | Fecha um caminho backdoor aberto e remove o viés espúrio. |
+| **Mediador (Chain)** | $X \to Z \to Y$ | **NÃO** | Viola a Regra 1: bloqueia o próprio caminho causal que você quer medir (zera ou reduz o efeito total). |
+| **Colisor (Collider)** | $X \to Z \leftarrow Y$ | **NÃO** (viés de seleção) | Abre um caminho que estava fechado, criando uma correlação falsa entre $X$ e $Y$. |
+| **Colisor em "M" (M-bias)** | $X \leftarrow U_1 \to Z \leftarrow U_2 \to Y$ | **NÃO** | Mesmo $Z$ acontecendo antes de $X$ no tempo, ele é um colisor num caminho backdoor fechado. Controlar $Z$ abre essa porta dos fundos! |
+
+#### **Confundidor não observado**
+
+Se houver uma variável oculta $U$ formando um caminho backdoor que não conseguimos bloquear (ex.: $X \leftarrow U \to Y$ sem nenhuma outra variável observada no caminho), o Critério Backdoor não resolve sozinho. É aí que entram técnicas mais avançadas.
+
+# **Learning Multivariate Models**
+
+## **Métodos baseados em Independência (Algoritmo PC)**
+
+Usa d-separação, Markov e Fidelidade para descobrir a Classe de Equivalência de Markov
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
