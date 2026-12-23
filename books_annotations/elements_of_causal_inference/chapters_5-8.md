@@ -1,81 +1,3 @@
-# **Learning Cause-Effect Models**
-
-Com apenas duas variáveis ($X$ e $Y$) e só dados observacionais, como descobrir quem causa quem?   
-
-## **Identificabilidade da Estrutura**
-
-O problema da identificabilidade se conseguimos achar uma direcao causal usando apenas os dados observacionais
-
-### **Por que precisamos de hipóteses adicionais?**
-
-Para qualquer distribuição conjunta $P_{X,Y}$ de duas variáveis aleatórias reais, sempre existe uma função mensurável $f_Y$ e uma variável de ruído $N_Y$ (independente de $X$) tais que o SCM:
-
-$$Y := f_Y(X, N_Y), \qquad N_Y \perp\!\!\!\perp X$$
-
-gera exatamente a distribuição conjunta $P_{X,Y}$.   Como o teorema não impõe nenhuma restrição sobre quem é $X$ e quem é $Y$, você pode trocar os papéis das variáveis e construir também um SCM $X := f_X(Y, N_X)$ (com $N_X \perp\!\!\!\perp Y$) que gera exatamente a mesma $P_{X,Y}$. Para contornar esse problema existem duas abordagens principais.
-
-
-### **Restringir a classe de funções (Assimetria do Ruído)**
-
-Em vez de permitir qualquer função, exigimos que o mecanismo causal pertença a uma classe específica de funcoes que nao permita que os ruidos das duas direcoes sejam independentes. Assumimos que a natureza usa mecanismos "simples", especificamente, onde o ruído é aditivo ($E = f(C) + N_E$, com $N_E \perp\!\!\!\perp C$) e quando tentamos inverter esse modelo para a direção errada, o ruído quase nunca continua independente da entrada do mecanismo causal,ou seja, a causa que pode ser X ou Y dependendo da direcao. No caso gaussiano podemos inverter o eixo ali e o formato da distribuicao continuara igual.
-
-#### **LiNGAM, Linear Não-Gaussiano** 
-
-Assume $Y = \alpha X + N_Y$. Se $X$ e $N_Y$ (Ruidos) forem ambos Gaussianos, a distribuição conjunta é uma elipse simétrica perfeita e dá para inverter o modelo perfeitamente (não identificável). Mas no caso de 2 variaveis se pelo menos um deles não for Gaussiano, a direção é identificável. Imagine $X$ e $N_Y$ uniformes. A nuvem de pontos forma um paralelogramo inclinado. Olhando verticalmente (para cada $X$), a faixa de ruído $N_Y$ tem sempre a mesma altura (independente de $X$). Olhando horizontalmente (para cada $Y$), perto das pontas do paralelogramo a faixa de erro encolhe, ou seja, o resíduo passa a depender de $Y$.
-
-![alt text](imgs/ruidoXGaussiano.png)
-
-No caso de cima (Gaussiano) como P(X,Y) é simetrico, a distribuicao dos residuos vai ser igual para ambas as direcoes X->Y e Y->X, ou seja, ambos os casos os residuos sao independentes (valido). No caso de baixo, vamos ter uma assimetria de P(X,Y) e a direcao errada vai ter residuos dependentes e isso a premissa do modelo de ruído aditivo naquela direção.
-
-- *Algoritmo:* Ajustamos uma regressão linear nas duas direções ($Y \sim X$ e $X \sim Y$) e testamos a independência entre o resíduo e a entrada com um teste não-linear (como o HSIC, já que mínimos quadrados zera a correlação linear nas duas direções). A direção em que o resíduo permanece independente da entrada é a direção causal.
-
-
-#### **ANMs, Modelos de Ruído Aditivo Não-Lineares** 
-
-Assume $Y = f(X) + N_Y$ com $f$ não-linear. Aqui, mesmo com ruído Gaussiano, a direção é genericamente identificável. Se você pega uma curva (ex.: $Y = X^3$) e soma ruído vertical de variância constante, a distribuição fica "uniformemente espalhada" em torno da curva no eixo $Y$. Quando você inverte e tenta prever $X$ a partir de $Y$, a curva achata em certos trechos e estica em outros, fazendo a variância do erro depender do valor de $Y$, quebrando a independência do ruído e violando o modelo aditivo.
-
-- *Algoritmo:* É a mesma lógica do LiNGAM, trocando a regressão linear por uma regressão não-linear (como Gaussian Processes ou splines)
-
-#### **Extensões**
-
-A mesma ideia vale para variáveis discretas (ANMs discretos) e para modelos pós-não-lineares, onde ainda passa uma função não-linear por fora: $Y = g_Y(f_Y(X) + N_Y)$.
-
-### **Formalizar o ICM (Assimetria da Informação)**
-
-Aqui usamos diretamente a ideia de que a distribuição da causa $P(C)$ e o mecanismo que gera $P(E \mid C)$ não carregam informação um sobre o outro (Segunda premissa), mas na direção inversa ($P(E)$ e $P(C \mid E)$), essa independência quebra.   
-
-#### **IGCI (Information-Geometric Causal Inference)**
-
-Aqui assumimos que o mecanismo é uma simples funcao nao linear f (portanto com curvas) em que o efeito Y é gerado por f(X). Agora olhamos para a derivada dessa funcao, onde a derivada é bem pequena, ou seja, a inclinacao é pequena e estamos em uma regiao mais plana. Significa que varios pontos da causa X estao naquela mesma regiao gerando efeitos proximos e portanto isso ira gerar um pico na distribuicao de probabilidade dos efeitos. A distribuicao com maior entropia (mais proximo de uma gaussiana com pico (entropia maxima)) é o efeito e a com menor entropia é efeito.
-
-
-![alt text](imgs/IGCI.png)
-
-
-### **Supervised Learning Methods**
-
-A última abordagem transforma a descoberta causal em um problema de classificação supervisionada.
-
-Considere dados de treinamento:
-$$
-(D_1,A_1),\ldots,(D_n,A_n)
-$$
-
-Cada $D_i$ é um conjunto de observações $(X,Y)$, e $A_i$ indica a direção causal conhecida.
-
-O objetivo é treinar um classificador que aprenda características generalizadas capazes de distinguir:
-$$
-X\longrightarrow Y
-\qquad\text{de}\qquad
-X\longleftarrow Y
-$$
-
-Essas características podem incluir entropias, propriedades das distribuições e resíduos de regressões. A dificuldade é que precisamos de muitos exemplos com direções causais confiáveis, e o modelo treinado deve generalizar para novos mecanismos
-
-### **Complexidade de Kolmogorov**
-
-A direção causal verdadeira é aquela cuja descrição separada (causa + mecanismo) é mais curta e simples. Como medir o menor programa possível não é computável na prática, usamos aproximações (como os próprios ANMs, o IGCI e critérios de compressão) para aplicar essa lógica.
-
 # **Connections to Machine Learning I**
 
 A direção causal entre 2 variavel pode gerar 2 problemas diferentes em ML dependendo de quem causa quem, mesmo sendo problemas conhecidos como tarefas de regressão e classificação
@@ -120,11 +42,19 @@ Cada variável $X_j$ do sistema nasce de um mecanismo próprio, que pega apenas 
 
 $$X_j := f_j(\mathbf{PA}_j, N_j)$$
 
+- Todos os mecanismos continuam autonomos igual em 2 variaveis, ou seja, podemos mudar um sem afetar outro.
+
 - Todos os ruídos $N_1, \dots, N_d$ são independentes entre si, ou seja, não existe nenhuma variável oculta (não medida) causando duas variáveis do grafo ao mesmo tempo.
 
 - Existe uma seta apontando de cada pai em $\mathbf{PA}_j$ para $X_j$. Ele precisa ser acíclico (nenhuma variável pode ser causa de si mesma, direta ou indiretamente), ou seja, precisa ser um DAG.
 
 - A Distribuição gerada do grafo vem de rodar todos esses mecanismos na ordem causal (dos pais para os filhos), eles geram a distribuição conjunta $P(X_1, \dots, X_d)$
+
+A distribuicao conjunta pode ser dada por: 
+
+$$P(X_1, \dots, X_d) = \prod_{j=1}^{d} P(X_j \mid \mathbf{PA}_j)$$
+
+Em que cada termo/mecanismo é independente informacionalmente um do outro
 
 ### **Intervencao**
 
@@ -163,7 +93,7 @@ Dizemos que $X$ e $Y$ são d-separados por um conjunto de variáveis $S$ quando 
 
 #### **Propriedade de Markov (Grafo $\implies$ Dados)**
 
-Ela afirma que, se $X$ e $Y$ estão d-separados por $S$ no grafo, então eles são independentes dado $S$ na distribuição dos dados ($X \perp\!\!\!\perp Y \mid S$). Essa propriedade é sempre garantida em um SCM com ruídos independentes.
+Ela afirma que, se $X$ e $Y$ estão d-separados por $S$ no grafo, então eles são independentes dado $S$ na distribuição dos dados ($X \perp\!\!\!\perp Y \mid S$). Essa propriedade é sempre garantida em um SCM com ruídos independentes (sem confundidor latente).
 
 #### **Fidelidade / Faithfulness (Dados $\implies$ Grafo)**
 
@@ -226,7 +156,113 @@ Se houver uma variável oculta $U$ formando um caminho backdoor que não consegu
 
 ## **Métodos baseados em Independência (Algoritmo PC)**
 
-Usa d-separação, Markov e Fidelidade para descobrir a Classe de Equivalência de Markov
+Usa d-separação, Markov e Fidelidade para descobrir a Classe de Equivalência de Markov.
+
+### **Algortimo**
+
+1. Comeca com grafo completo, para todos os pares de variaveis X, Y e todos os subconjuntos S de outras variaveis além do par (inclusive o vazio) testamos se X e Y sao independentes dado S. Assumindo que a fidelidade é verdade em todos os casos e caso X e Y seja independentes entao nao pode existir uma aresta entre eles pois se existisse nenhum S seria capaz de cortar a dependencia. Ao finald dessa etapa temos nocao de onde existem arestas mas nao das direcoes.
+
+2. Na segunda etapa testamos todos os trios que existem aresta entre si e buscamos caminhos colisores que sao os unicos que sao independentes sem condicionamento algum. Depois que os colisores forem descobertos direcionamos o restante com regras simples como nao criar ciclo e colisores falsos.
+
+### **Problemas**
+
+- Assume fidelidade e isso nao é sempre verdade pois os mecanismos podem cancelar a correlacao por sorte e gerar independcia.
+- Entrega apenas o DAG da classe de equivalencia de markov que é parcialmente direcionado
+- Usa muitos testes de independencia que podem ser falhos dependendo dos dados
+
+
+
+## **Métodos baseados em Score (O Algoritmo GES)**
+
+Métodos baseados em score transformam a descoberta causal em um problema de otimização: você dá uma nota (score) para cada grafo candidato e procura o grafo que tira a maior nota nos dados. Se você avaliasse um grafo apenas por "quão bem ele explica os dados", o grafo completo (todo mundo ligado em todo mundo) venceria sempre, é o equivalente ao overfitting em ML.Por isso, um bom score (como o BIC, Bayesian Information Criterion) sempre equilibra dois termos:
+
+$$\text{Score}(G, \text{Dados}) = \underbrace{\text{Ajuste aos dados}}_{\text{Verossimilhança}} - \underbrace{\text{Penalidade de complexidade}}_{\text{Número de arestas / parâmetros}}$$
+
+Adicionar uma seta nova só aumenta a nota se a melhora na explicação dos dados for grande o suficiente para "pagar" o custo da penalidade. A nota total do grafo é simplesmente a soma das notas de cada variável olhando apenas para os seus pais. Na prática, se você testa adicionar ou apagar uma única seta apontando para $Y$, você só precisa recalcular a nota de $Y$, o resto do grafo inteiro fica intacto.
+
+### **Problema de busca**
+
+Mesmo com uma nota boa, surge um obstáculo computacional: o número de DAGs possíveis explode super-exponencialmente com o número de variáveis (com apenas 10 variáveis já existem mais de $10^{18}$ DAGs). Testar todos é inviável.O GES faz uma busca gulosa (greedy) em duas fases e ele não caminha entre DAGs individuais, e sim entre Classes de Equivalência de Markov (já que grafos da mesma classe explicam os dados igualmente bem e tiram exatamente a mesma nota).
+
+### **Algortimo**
+
+1. Fase Forward (Adicionar setas): A cada passo, testa todas as inserções de arestas válidas e adiciona a única que mais aumenta o score. Repete até que nenhuma aresta nova consiga melhorar a nota. 
+
+2. Fase Backward (Podar setas): Partindo do resultado da Fase 1, testa remover arestas uma por uma e apaga a que mais aumenta o score. Repete até que nenhuma remoção melhore a nota.
+
+Apesar de ser um algoritmo guloso, se os dados forem suficientes (e valerem Markov + Fidelidade), a combinação de Forward + Backward garante encontrar a Classe de Equivalência verdadeira.
+
+## **SCMs Restritos Multivariados (ANMs e LiNGAM em grafos)**
+
+Tanto o PC quanto o GES esbarram no mesmo limite: olhando apenas para independências estatísticas, eles só conseguem recuperar a Classe de Equivalência de Markov (não conseguem distinguir uma cadeia de um garfo).
+
+- *LiNGAM multivariado:* todos os mecanismos são lineares com ruídos não-gaussianos.
+- *ANMs multivariados:* mecanismos não-lineares com ruído aditivo ($X_j := f_j(\mathbf{PA}_j) + N_j$).
+- *Linear Gaussiano com variâncias iguais:* mecanismos lineares gaussianos onde todos os ruídos $N_j$ têm exatamente a mesma variância (variancia do efeito vai ser sempre maior pois a variancia dos ruidos é igual e vai sempre se acumulando)
+
+Quando o mundo respeita uma dessas restrições, a assimetria entre causa e efeito quebra todos os empates e o DAG inteiro (todas as setas) se torna identificável usando apenas dados observacionais sem outras premissas. 
+
+### **Algortimos**
+
+Em vez de tentar adivinhar todas as setas do grafo de uma vez (o que explode combinatoriamente), os algoritmos dessa família quebram o problema em duas etapas muito mais simples:
+
+#### **Descobrir a Ordem Causal (quem vem antes de quem no tempo/fluxo causal, uma ordenação topológica)**
+
+- *Algoritmo RESIT (para ANMs):* 
+
+    1. Para cada variável, faz a regressão dela em função de todas as outras e mede a independência entre o resíduo e os preditores.
+
+    2. A variável cujo resíduo for mais independente das outras variaveis é eleita o último nó da ordem (uma folha) (Tras para frente).
+
+    3. Você remove essa folha do conjunto de dados (já que ela não causa ninguém que sobrou) e repete o processo com as variáveis restantes para achar a penúltima, depois a antepenúltima, até chegar na raiz
+
+- *DirectLiNGAM (para LiNGAM):* 
+
+    1. Se $X_i$ é uma raiz, ao fazer uma regressão linear de qualquer outra variável $X_j$ em função de $X_i$, o resíduo de $X_j$ fica independente de $X_i$ (pela assimetria do LiNGAM, se você regredisse um pai em função de um filho, o resíduo ficaria dependente).
+    
+    2. Achou a raiz? Você coloca ela em primeiro lugar na ordem, subtrai o efeito linear dela de todas as outras variáveis (substitui as outras pelos seus resíduos) e repete o processo para achar a segunda da fila, até ordenar tudo.
+
+#### **Podar as setas falsas (descobrir quais variáveis anteriores são realmente pais diretos)**
+
+Depois do Passo 1, você tem a ordem completa, por exemplo: $X_1 \to X_2 \to X_3 \to X_4$. Você já sabe com certeza que nenhuma seta pode apontar para trás (por exemplo, $X_4$ jamais causa $X_2$). Agora descobrir o grafo exato vira um problema padrão de seleção de variáveis em ML:
+
+1. Para cada variável $X_j$, você ajusta uma regressão de $X_j$ usando apenas as variáveis que vêm antes dela na ordem.
+
+2. Aplica um método de seleção/regularização (como Lasso ou testes de significância estatística) para descartar as variáveis anteriores que têm peso zero.
+
+3. As variáveis que sobreviverem são exatamente os pais diretos ($\mathbf{PA}_j$) de $X_j$.
+
+### **Dificuldade**
+
+O preço de ganhar o DAG completo é que esses métodos são sensíveis à violação da premissa sobre o mecanismo. Se no mundo real o ruído for multiplicativo, houver variáveis ocultas ou a relação for linear gaussiana com variâncias diferentes, o teste de independência dos resíduos perde a assimetria e pode ordenar as variáveis errado.
+
+# **Connections to Machine Learning II**
+
+## **SSL Multivariado**
+
+No caso com apenas 2 variaveis sabemos que SSL (Self-Supervised Learning) é muito auxiliado quando nosso rotulo Y causa nossa unica variavel X, ou seja, direcao anti-causal pois se X foi gerado por Y entao X tem informacoes/padroes sobre o mecanismo que o gerou. Agora com mais de uma variavel dentro de X (conjunto de features) quando temos vantagem no SSL ? 
+
+- Se o rotulo nao causa nenhuma variavel do conjunto X, nenhuma delas carrega informacao de Y e portanto isso nao ajuda no SSL
+
+- Se o rotulo causa pelo menos uma variavel de X entao existe algum rastro que ajude a dividir os dados nao rotulados e isso ajuda no SSL. Além disso, se existe um confundidor nao observado que causa alguma variavel de X e de Y simultaneamente, entao existe informacao mutua entre o rotulo e as features e isso pode ajudar no SSL
+
+## **Features para boa predicao e generalizacao**
+
+### **Cobertor de Markov**
+
+O melhor conjunto de features para prever um alvo $Y$ é o Cobertor de Markov. Ele é composto por:
+
+- *Pais ($X$):* são as causas diretas. Eles já resumem toda a informação útil que vem de trás
+- *Filhos ($V$) de ($Y$):* são os efeitos diretos. Carregam pistas fortes sobre o que aconteceu com ele 
+- *Pais ($P$) dos filhos ($V$):* Olhar para o cônjuge serve para descontar a parte dos filhos ($V$) que não veio de $Y$
+
+### **Mesmo ambiente (treino e teste i.i.d.)**
+
+Se você treina e testa o modelo na mesma região e no mesmo período, o Cobertor de Markov é imbatível. Ele contém toda a informação preditiva sobre $T$ que existe no grafo inteiro (qualquer outra variável fora dele fica bloqueada por d-separação)
+
+### **Mudança de domínio (intervenções no ambiente)**
+
+Agora imagine que você leva esse modelo para outro estado ou para o ano seguinte, onde algum mecanismo das features mudou. O modelo continua funcionando intacto. Pelo Princípio ICM (Autonomia), mudar o mecanismo de $V$, mudar o mecanismo de $P$, ou até mudar a distribuição de altitudes das novas cidades ($P(A)$) não altera em nada o mecanismo físico de $T$ dado $A$.
 
 
 

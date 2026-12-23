@@ -4,8 +4,8 @@
 
 Em probabilidade já conhecemos o processo gerador, ou seja, a distribuicao verdadeira e queremos analisar os seus possiveis resultados através de experimentos com diversos parametros para gerar dados.
 
-- Entretanto, em estatística o processo é contrário, nos temos os resultados e queremos afirmar coisas sobre o processo/distribuicao geradora em que geralmente temos tuplas ((x1,y1)...) chamadas de observacoes/linhas em que assumimos que cada uma delas sao i.i.d, ou seja, independentes e vieram da mesma distribuicao multivariada de origem chamada Pxy. O maior problema na estatistica é que desconhecemos a distribuicao real/original dos dados.
-- *Joint Distribution Pxy* descreve a probabilidade de duas ou mais variáveis aleatórias ocorrerem simultaneamente dentro de intervalos ou conjuntos específicos de valores e possuem uma função de probabilidade conjunta p(x, y) = P(X = x, Y = y). Isso é equivalente a P(x intersect y) e todas as operacoes como bayes.
+- Entretanto, em estatística o processo é contrário, nos temos os resultados e queremos afirmar coisas sobre o processo/distribuicao geradora em que geralmente temos tuplas ((x1,y1)...) chamadas de observacoes/linhas em que assumimos que cada uma delas sao i.i.d, ou seja, independentes e vieram da mesma distribuicao multivariada de origem chamada Pxy.
+- *Joint Distribution Pxy (Ou P(x intersect y))* descreve a probabilidade de duas ou mais variáveis aleatórias ocorrerem simultaneamente dentro de intervalos ou conjuntos específicos de valores e possuem uma função de probabilidade conjunta p(x, y) = P(X = x, Y = y). 
 - *Conditional Distribution* é probabilidade de uma variável assumir um valor sabendo que a outra já assumiu um valor específico ($P(Y=y \vert{} X=x) = \frac{p(x,y)}{p_X(x)}$).
 
 ### **Revisao operacoes com variavel aleatórias**
@@ -130,7 +130,7 @@ Ambos os termos sao distribuicoes de probabilidade em que uma é condicional e o
 
     - É o que permite intervencoes uma vez que podemos alterar um mecanismo da causa, por exemplo e observar o efeito dessa alteracao na distribuicao do efeito.
 
-- *Independência informacional entre causa e mecanismo:* O mecanismo que gera a causa não fornece informações sobre o mecanismo que produz o efeito (São independentes informacionalmente e não estatisticamente, ou seja, saber sobre P(C) não necessáriamente te diz algo sobre P(E|C)). Por exemplo, saber que 80% das cidades tem altitude maior que x nao te diz como essa altitude vai afetar a temperatura e nem se apenas ela vai afetar a temperatura.
+- *Independência informacional entre mecanismo da causa e mecanismo do efeito:* A distribuicao da causa não fornece informações sobre o mecanismo que produz o efeito (São independentes informacionalmente e não estatisticamente, ou seja, saber sobre P(C) não necessáriamente te diz algo sobre o mecanismo que gerou P(E|C)). Por exemplo, saber que 80% das cidades tem altitude maior que x nao te diz como essa altitude vai afetar a temperatura e nem se apenas ela vai afetar a temperatura.
 
     - Distribuicao da causa nao te da informacao de como a causa vai afetar o efeito, ou seja, do mecanismo.
 
@@ -206,6 +206,9 @@ Em que C é a causa, E é o efeito, Nc e Ne sao as variaveis exogenas independen
     - *Latentes:* Variaveis exogenas que causam 2 ou mais outras variaveis
 
 - Repare que SCMs nao é o grafo isoladamente mas a soma do grafo + todas as relacoes/equacoes causais definidas, ou seja, 2 SCMs com equacao E:=... diferentes e mesmo grafo ainda sao diferentes.
+
+Usamos a notação $P(Y \mid X = x)$ para representar um mecanismo quando $X$ são as causas diretas de $Y$ (sem confundidores ocultos) porque ela age como uma função estocástica que recebe $x$ e devolve uma distribuição de saída para $Y$, diferente de $y = f(x)$, fixar $x$ ainda deixa variar o ruído próprio $N_Y$, gerando uma distribuição de valores em vez de um único número. No caso de uma causa raiz gerada apenas por ruído, ela continua sendo um mecanismo e pode ser vista como $P(X \mid \emptyset)$. No multivariado, a mesma ideia vale para cada nó dadas as suas causas diretas: $P(X_j \mid \mathbf{PA}_j)$
+
 
 
 ## **Interventions (Intervenções)**
@@ -478,5 +481,83 @@ Portanto, conhecer todas as distribuições intervencionais não é necessariame
     - Resposta:
 
         Se fixarmos X = x, sendo x um valor fixo qualquer, no modelo 1 Y:= Ny enquanto no 2 Y:= x + My, porém fazendo dessa maneira pode acontecer de Ny por sorte assumir um valor igual a x + My.
+
+# **Learning Cause-Effect Models**
+
+Com apenas duas variáveis ($X$ e $Y$) e só dados observacionais, como descobrir quem causa quem?   
+
+## **Identificabilidade da Estrutura**
+
+O problema da identificabilidade se conseguimos achar uma direcao causal usando apenas os dados observacionais
+
+### **Por que precisamos de hipóteses adicionais?**
+
+Para qualquer distribuição conjunta $P_{X,Y}$ de duas variáveis aleatórias reais, sempre existe uma função mensurável $f_Y$ e uma variável de ruído $N_Y$ (independente de $X$) tais que o SCM:
+
+$$Y := f_Y(X, N_Y), \qquad N_Y \perp\!\!\!\perp X$$
+
+gera exatamente a distribuição conjunta $P_{X,Y}$.   Como o teorema não impõe nenhuma restrição sobre quem é $X$ e quem é $Y$, você pode trocar os papéis das variáveis e construir também um SCM $X := f_X(Y, N_X)$ (com $N_X \perp\!\!\!\perp Y$) que gera exatamente a mesma $P_{X,Y}$. Para contornar esse problema existem duas abordagens principais.
+
+
+### **Restringir a classe de funções (Assimetria do Ruído)**
+
+Em vez de permitir qualquer função, exigimos que o mecanismo causal pertença a uma classe específica de funcoes que nao permita que os ruidos das duas direcoes sejam independentes. Assumimos que a natureza usa mecanismos "simples", especificamente, onde o ruído é aditivo ($E = f(C) + N_E$, com $N_E \perp\!\!\!\perp C$) e quando tentamos inverter esse modelo para a direção errada, o ruído quase nunca continua independente da entrada do mecanismo causal,ou seja, a causa que pode ser X ou Y dependendo da direcao. No caso gaussiano podemos inverter o eixo ali e o formato da distribuicao continuara igual.
+
+#### **LiNGAM, Linear Não-Gaussiano** 
+
+Assume $Y = \alpha X + N_Y$. Se $X$ e $N_Y$ (Ruidos) forem ambos Gaussianos, a distribuição conjunta é uma elipse simétrica perfeita e dá para inverter o modelo perfeitamente (não identificável). Mas no caso de 2 variaveis se pelo menos um deles não for Gaussiano, a direção é identificável. Imagine $X$ e $N_Y$ uniformes. A nuvem de pontos forma um paralelogramo inclinado. Olhando verticalmente (para cada $X$), a faixa de ruído $N_Y$ tem sempre a mesma altura (independente de $X$). Olhando horizontalmente (para cada $Y$), perto das pontas do paralelogramo a faixa de erro encolhe, ou seja, o resíduo passa a depender de $Y$.
+
+![alt text](imgs/ruidoXGaussiano.png)
+
+No caso de cima (Gaussiano) como P(X,Y) é simetrico, a distribuicao dos residuos vai ser igual para ambas as direcoes X->Y e Y->X, ou seja, ambos os casos os residuos sao independentes (valido). No caso de baixo, vamos ter uma assimetria de P(X,Y) e a direcao errada vai ter residuos dependentes e isso a premissa do modelo de ruído aditivo naquela direção.
+
+- *Algoritmo:* Ajustamos uma regressão linear nas duas direções ($Y \sim X$ e $X \sim Y$) e testamos a independência entre o resíduo e a entrada com um teste não-linear (como o HSIC, já que mínimos quadrados zera a correlação linear nas duas direções). A direção em que o resíduo permanece independente da entrada é a direção causal.
+
+
+#### **ANMs, Modelos de Ruído Aditivo Não-Lineares** 
+
+Assume $Y = f(X) + N_Y$ com $f$ não-linear. Aqui, mesmo com ruído Gaussiano, a direção é genericamente identificável. Se você pega uma curva (ex.: $Y = X^3$) e soma ruído vertical de variância constante, a distribuição fica "uniformemente espalhada" em torno da curva no eixo $Y$. Quando você inverte e tenta prever $X$ a partir de $Y$, a curva achata em certos trechos e estica em outros, fazendo a variância do erro depender do valor de $Y$, quebrando a independência do ruído e violando o modelo aditivo.
+
+- *Algoritmo:* É a mesma lógica do LiNGAM, trocando a regressão linear por uma regressão não-linear (como Gaussian Processes ou splines)
+
+#### **Extensões**
+
+A mesma ideia vale para variáveis discretas (ANMs discretos) e para modelos pós-não-lineares, onde ainda passa uma função não-linear por fora: $Y = g_Y(f_Y(X) + N_Y)$.
+
+### **Formalizar o ICM (Assimetria da Informação)**
+
+Aqui usamos diretamente a ideia de que a distribuição da causa $P(C)$ e o mecanismo que gera $P(E \mid C)$ não carregam informação um sobre o outro (Segunda premissa), mas na direção inversa ($P(E)$ e $P(C \mid E)$), essa independência quebra.   
+
+#### **IGCI (Information-Geometric Causal Inference)**
+
+Aqui assumimos que o mecanismo é uma simples funcao nao linear f (portanto com curvas) em que o efeito Y é gerado por f(X). Agora olhamos para a derivada dessa funcao, onde a derivada é bem pequena, ou seja, a inclinacao é pequena e estamos em uma regiao mais plana. Significa que varios pontos da causa X estao naquela mesma regiao gerando efeitos proximos e portanto isso ira gerar um pico na distribuicao de probabilidade dos efeitos. A distribuicao com maior entropia (mais proximo de uma gaussiana com pico (entropia maxima)) é o efeito e a com menor entropia é efeito.
+
+
+![alt text](imgs/IGCI.png)
+
+
+### **Supervised Learning Methods**
+
+A última abordagem transforma a descoberta causal em um problema de classificação supervisionada.
+
+Considere dados de treinamento:
+$$
+(D_1,A_1),\ldots,(D_n,A_n)
+$$
+
+Cada $D_i$ é um conjunto de observações $(X,Y)$, e $A_i$ indica a direção causal conhecida.
+
+O objetivo é treinar um classificador que aprenda características generalizadas capazes de distinguir:
+$$
+X\longrightarrow Y
+\qquad\text{de}\qquad
+X\longleftarrow Y
+$$
+
+Essas características podem incluir entropias, propriedades das distribuições e resíduos de regressões. A dificuldade é que precisamos de muitos exemplos com direções causais confiáveis, e o modelo treinado deve generalizar para novos mecanismos
+
+### **Complexidade de Kolmogorov**
+
+A direção causal verdadeira é aquela cuja descrição separada (causa + mecanismo) é mais curta e simples. Como medir o menor programa possível não é computável na prática, usamos aproximações (como os próprios ANMs, o IGCI e critérios de compressão) para aplicar essa lógica.
 
   
