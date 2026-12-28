@@ -1,8 +1,15 @@
-# **Ordem execução**
+# **Indice em SQL**
 
-1. FROM (pega as tabelas)
+# **Ordem lógica de execução**
 
-2. WHERE (filtra linhas individuais)
+0. Essa ordem pode ser alterada fisicamente pelo otimizador caso seja mais eficiente mas ela é a padrão lógico. Isso devido ao fato da linguagem ser declarativa em que apenas escrevemos oq queremos.
+
+1. FROM: Define a origem das linhas 
+  - Linhas podem vir de uma tabela, subconsulta ou CTE
+  - JOIN combina linhas de multiplas origens e no pior caso com duas tabelas tem complexidade O(N*M) sendo N e M o tamanho das origens.
+
+
+2. WHERE: Filtra linhas depois da origem
 
 3. GROUP BY (agrupa os dados)
 
