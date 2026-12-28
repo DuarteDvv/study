@@ -1,12 +1,29 @@
 # **Indice em SQL**
 
+Um indice é uma estrutura de dados externa das tabelas que permite acessar dados com valores especificos de uma coluna (ou combinacoes de varias colunas em tuplas) de forma bem mais rapida, por exemplo, um indice da coluna user_id na tabela vendas nos permite acessar todas as vendas de um user_id=42 de forma muito mais eficiente que passar por todas as linhas e pegar apenas as com valor = 42. Para isso acontecer precisamos definir uma chave de indice que pode ser uma unica coluna como user_id, ou pode ser composta como (user_id, classe de item), a ideia é que usando essa estrutura conseguimos acessar colunas com uma chave especifica de forma mais eficiente a custo de mais disco. O maior tradeoff de um indice que acelera SELECT e ordenacoes é que precisamos manter uma estrutura externa que irá gastar mais memória secundaria e que deixara operacoes como UPDATE, DELETE e INSERT pois temos que sempre atualizar a estrutura externa.
+
+Algumas estruturas de dados externas comuns sao:
+
+- *B-Tree / B+Tree:* mantém chaves ordenadas; suporta igualdade, faixas (BETWEEN, >) e ordenação, com custo logarítmico em blocos/páginas.
+  - O custo vem de 2 fatores:
+    1. O número de registros / chaves indexadas ($N$), entra dentro do logaritmo (quanto mais linhas, maior o $N$).
+    2. O fator de ramificação / fanout ($B$ ou $m$), é a base do logaritmo (quantos filhos cada nó consegue apontar).
+
+    Logo a maioria das operacoes aqui é proxima de $O(\log_B N)$
+
+
+- *Hash index:* mapeia por função de hash para igualdade exata (=) em tempo médio próximo de $O(1)$, sem suporte a faixas ou ORDER BY
+
 # **Ordem lógica de execução**
 
 0. Essa ordem pode ser alterada fisicamente pelo otimizador caso seja mais eficiente mas ela é a padrão lógico. Isso devido ao fato da linguagem ser declarativa em que apenas escrevemos oq queremos.
 
 1. FROM: Define a origem das linhas 
   - Linhas podem vir de uma tabela, subconsulta ou CTE
-  - JOIN combina linhas de multiplas origens e no pior caso com duas tabelas tem complexidade O(N*M) sendo N e M o tamanho das origens.
+  - JOIN combina linhas de multiplas origens e sua complexidade depende do algoritmo usado:
+    - Usando abordagem bruta com loop (compara tudo) fica O(N*M) sendo N e M o tamanho das origens 
+    - Com Hash Join que usamos memoria/disco para salvar quem ja apareceu em uma e depois passamos na outra casando $O(N + M)$
+    - Se ambas as estiverem ordenadas (com indices criado na chave do ON) podemor fazer um Merge Join com complexidade $O(N + M)$ igualzinha o merge do mergesort. Se nao estiverem ordenadas a complexidade vira a complexidade de ordenar ambas junto com a linear do merge.
 
 
 2. WHERE: Filtra linhas depois da origem
