@@ -16,25 +16,36 @@ Algumas estruturas de dados externas comuns sao:
 
 # **Ordem lógica de execução**
 
-0. Essa ordem pode ser alterada fisicamente pelo otimizador caso seja mais eficiente mas ela é a padrão lógico. Isso devido ao fato da linguagem ser declarativa em que apenas escrevemos oq queremos.
+0. Essa ordem define o padrão lógico (semântico) por causa do caráter declarativo do SQL; o otimizador pode alterar a execução física desde que o resultado seja equivalente.
 
-1. FROM: Define a origem das linhas 
-  - Linhas podem vir de uma tabela, subconsulta ou CTE
-  - JOIN combina linhas de multiplas origens e sua complexidade depende do algoritmo usado:
-    - Usando abordagem bruta com loop (compara tudo) fica O(N*M) sendo N e M o tamanho das origens 
-    - Com Hash Join que usamos memoria/disco para salvar quem ja apareceu em uma e depois passamos na outra casando $O(N + M)$
-    - Se ambas as estiverem ordenadas (com indices criado na chave do ON) podemor fazer um Merge Join com complexidade $O(N + M)$ igualzinha o merge do mergesort. Se nao estiverem ordenadas a complexidade vira a complexidade de ordenar ambas junto com a linear do merge.
+1. **FROM:** Define a origem das linhas (tabelas, subconsultas ou CTEs).
+   - `JOIN` combina origens e depende do algoritmo físico:
+     - Nested Loop bruto: até O(N * M) sem apoio.
+     - Hash Join: tabela hash (em regra em memória; disco só se estourar o limite) para casar em ~O(N + M).
+     - Merge Join: se ambas estiverem ordenadas na chave do ON (ex.: via índice), faz o merge em O(N + M) (com ressalva para muitas duplicatas); se não estiverem, soma o custo de ordenar antes.
 
+2. **WHERE:** Filtra linhas por igualdade, faixas ou desigualdades.
+   - Sem índice: O(N).
+   - Com B-Tree: busca inicial em O(log_B N), somando o custo das K linhas/páginas retornadas (e eventual acesso à tabela).
+   - Com Hash Index: focado em igualdade (=) em tempo médio próximo de O(1).
 
-2. WHERE: Filtra linhas depois da origem
+3. **GROUP BY:** Agrupa por chave simples/composta e gera uma linha por grupo com agregações.
+   - Sem índice/pré-ordem: ordenação/agrupamento típico em O(N log N) mas com B-Tree pode evitar ordenação externa e virar O(N)
+   - Hash Aggregate em memória, em que agrupamos usando hash e depois calculamos para as linhas de cada chave O(N)
 
-3. GROUP BY (agrupa os dados)
+4. **HAVING:** Filtra os grupos formados.
+    - O(G) sendo G o numero de grupos formados  
 
-4. HAVING (filtra os grupos formados)
+5. **SELECT:** Projeta colunas, conclui agregações e avalia *window functions*.
+   - Seleciona/calcula as expressões definidas (evitando duplicar "colunas").
+   - Referencia os agregados (`SUM`, `COUNT`, `AVG`) ja calculados e calcula combinacoes deles 
+   - Avalia *window functions* (`OVER (...)`) após as agregações: em geral $O(M \log M)$ por causa do particionamento/ordenação, ou $O(M)$ se a ordem já estiver disponível.
 
-5. SELECT (escolhe as colunas, calcula agregados e window functions)
+6. **DISTINCT:** Remove linhas duplicadas (quando especificado).
+7. **ORDER BY:** Ordena o resultado final (e pode reutilizar ordem de índice quando compatível).
+8. **LIMIT / OFFSET:** Recorta a fatia final retornada.
 
-6. ORDER BY (ordena o resultado)
+# **Clausulas e como usar**
 
 ## **FROM**
 
